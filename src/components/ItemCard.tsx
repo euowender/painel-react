@@ -8,7 +8,17 @@ export interface ItemCardProps {
 export function formatarPrazo(prazo: string): string {
   const [ano, mes, dia] = prazo.split('-').map(Number);
   if (!ano || !mes || !dia) return prazo;
-  return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
+  const data = new Date(ano, mes - 1, dia);
+  // Rejeita datas inexistentes (ex.: 2026-02-30), que o Date "corrigiria"
+  // silenciosamente para outro dia.
+  if (
+    data.getFullYear() !== ano ||
+    data.getMonth() !== mes - 1 ||
+    data.getDate() !== dia
+  ) {
+    return prazo;
+  }
+  return data.toLocaleDateString('pt-BR');
 }
 
 export function ItemCard({ projeto, onSelecionar }: ItemCardProps) {
@@ -42,14 +52,21 @@ export function ItemCard({ projeto, onSelecionar }: ItemCardProps) {
         </div>
       </dl>
 
-      <div className="progresso" aria-label={`Progresso: ${projeto.progresso}%`}>
+      <div
+        className="progresso"
+        role="progressbar"
+        aria-label={`Progresso de ${projeto.titulo}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.min(100, Math.max(0, projeto.progresso))}
+      >
         <div className="progresso-trilho" aria-hidden="true">
           <div
             className="progresso-preenchimento"
-            style={{ width: `${projeto.progresso}%` }}
+            style={{ width: `${Math.min(100, Math.max(0, projeto.progresso))}%` }}
           />
         </div>
-        <span>{projeto.progresso}%</span>
+        <span aria-hidden="true">{projeto.progresso}%</span>
       </div>
 
       <button

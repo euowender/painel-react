@@ -290,6 +290,33 @@ button:focus-visible {
   font-size: 0.9rem;
 }
 
+/* Link de salto: invisível até receber foco pelo teclado. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0 0 8px 0;
+  padding: 8px 12px;
+  z-index: 20;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+#resultados:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
 @media (max-width: 760px) {
   .filtros {
     grid-template-columns: 1fr;

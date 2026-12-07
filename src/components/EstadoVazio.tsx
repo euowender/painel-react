@@ -1,8 +1,18 @@
 export interface EstadoVazioProps {
   onLimpar: () => void;
+  /** True quando a fonte de dados não tem nenhum projeto (não é filtro). */
+  semDados?: boolean;
 }
 
-export function EstadoVazio({ onLimpar }: EstadoVazioProps) {
+export function EstadoVazio({ onLimpar, semDados = false }: EstadoVazioProps) {
+  if (semDados) {
+    return (
+      <div className="estado-vazio" role="status">
+        <h2>Nenhum projeto cadastrado</h2>
+        <p>A fonte de dados não retornou nenhum projeto no momento.</p>
+      </div>
+    );
+  }
   return (
     <div className="estado-vazio" role="status">
       <h2>Nenhum projeto encontrado</h2>

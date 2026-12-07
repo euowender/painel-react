@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchProjetos } from './api';
 import { BuscaFiltros } from './components/BuscaFiltros';
 import { Detalhes } from './components/Detalhes';
@@ -20,6 +20,10 @@ function normalizar(texto: string): string {
     .replace(/\p{Diacritic}/gu, '');
 }
 
+function compararTitulo(a: Projeto, b: Projeto): number {
+  return a.titulo.localeCompare(b.titulo, 'pt-BR');
+}
+
 export function filtrarEOrdenar(
   projetos: Projeto[],
   busca: string,
@@ -27,30 +31,35 @@ export function filtrarEOrdenar(
   categoria: string,
   ordenacao: Ordenacao,
 ): Projeto[] {
-  const termo = normalizar(busca.trim());
+  // Busca por termos: "windows suporte" exige os dois termos (em qualquer
+  // campo), em vez de procurar a frase inteira como substring.
+  const termos = normalizar(busca).split(/\s+/).filter(Boolean);
 
   const filtrados = projetos.filter((projeto) => {
     if (status !== 'todos' && projeto.status !== status) return false;
     if (categoria !== 'todas' && projeto.categoria !== categoria) return false;
-    if (!termo) return true;
+    if (termos.length === 0) return true;
 
     const textoBuscavel = normalizar(
       [projeto.titulo, projeto.descricao, projeto.responsavel, projeto.categoria, ...projeto.tags].join(' '),
     );
-    return textoBuscavel.includes(termo);
+    return termos.every((termo) => textoBuscavel.includes(termo));
   });
 
   return [...filtrados].sort((a, b) => {
     switch (ordenacao) {
       case 'prazo':
-        return a.prazo.localeCompare(b.prazo);
+        return a.prazo.localeCompare(b.prazo) || compararTitulo(a, b);
       case 'prioridade':
-        return PESO_PRIORIDADE[a.prioridade] - PESO_PRIORIDADE[b.prioridade];
+        return (
+          PESO_PRIORIDADE[a.prioridade] - PESO_PRIORIDADE[b.prioridade] ||
+          compararTitulo(a, b)
+        );
       case 'progresso':
-        return b.progresso - a.progresso;
+        return b.progresso - a.progresso || compararTitulo(a, b);
       case 'titulo':
       default:
-        return a.titulo.localeCompare(b.titulo, 'pt-BR');
+        return compararTitulo(a, b);
     }
   });
 }
@@ -66,21 +75,33 @@ export default function App() {
   const [ordenacao, setOrdenacao] = useState<Ordenacao>('titulo');
   const [selecionado, setSelecionado] = useState<Projeto | null>(null);
 
+  // Evita que uma resposta antiga sobrescreva uma mais nova (ex.: cliques
+  // repetidos em "Tentar novamente") e ignora respostas após desmontar.
+  const requisicaoAtual = useRef(0);
+
   const carregar = useCallback(async () => {
+    const idRequisicao = ++requisicaoAtual.current;
     setCarregando(true);
     setErro(null);
     try {
       const dados = await fetchProjetos();
+      if (requisicaoAtual.current !== idRequisicao) return;
       setProjetos(dados);
     } catch (e) {
+      if (requisicaoAtual.current !== idRequisicao) return;
       setErro(e instanceof Error ? e.message : 'Erro inesperado ao carregar.');
     } finally {
-      setCarregando(false);
+      if (requisicaoAtual.current === idRequisicao) {
+        setCarregando(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     void carregar();
+    return () => {
+      requisicaoAtual.current++;
+    };
   }, [carregar]);
 
   const categorias = useMemo(
@@ -88,20 +109,36 @@ export default function App() {
     [projetos],
   );
 
+  // Se os dados recarregarem sem a categoria selecionada, volta para "todas"
+  // (senão o <select> ficaria com um valor que não existe nas opções).
+  useEffect(() => {
+    if (categoria !== 'todas' && categorias.length > 0 && !categorias.includes(categoria)) {
+      setCategoria('todas');
+    }
+  }, [categoria, categorias]);
+
   const resultados = useMemo(
     () => filtrarEOrdenar(projetos, busca, status, categoria, ordenacao),
     [projetos, busca, status, categoria, ordenacao],
   );
 
+  // "Limpar filtros" limpa busca/status/categoria; a ordenação é uma
+  // preferência de exibição e é mantida.
   const limparFiltros = useCallback(() => {
     setBusca('');
     setStatus('todos');
     setCategoria('todas');
-    setOrdenacao('titulo');
   }, []);
+
+  const fecharDetalhes = useCallback(() => setSelecionado(null), []);
+
+  const usaApiReal = Boolean(import.meta.env.VITE_API_URL);
 
   return (
     <main className="app">
+      <a className="skip-link" href="#resultados">
+        Pular para os resultados
+      </a>
       <header className="cabecalho">
         <h1>Painel de Projetos de TI</h1>
         <p>
@@ -124,22 +161,28 @@ export default function App() {
         onLimpar={limparFiltros}
       />
 
-      {carregando ? (
-        <Carregando />
-      ) : erro ? (
-        <EstadoErro mensagem={erro} onTentarNovamente={() => void carregar()} />
-      ) : resultados.length === 0 ? (
-        <EstadoVazio onLimpar={limparFiltros} />
-      ) : (
-        <ListaItens projetos={resultados} onSelecionar={setSelecionado} />
-      )}
+      <section id="resultados" aria-label="Resultados" tabIndex={-1}>
+        {carregando ? (
+          <Carregando />
+        ) : erro ? (
+          <EstadoErro mensagem={erro} onTentarNovamente={() => void carregar()} />
+        ) : resultados.length === 0 ? (
+          <EstadoVazio onLimpar={limparFiltros} semDados={projetos.length === 0} />
+        ) : (
+          <ListaItens projetos={resultados} onSelecionar={setSelecionado} />
+        )}
+      </section>
 
       {selecionado && (
-        <Detalhes projeto={selecionado} onFechar={() => setSelecionado(null)} />
+        <Detalhes projeto={selecionado} onFechar={fecharDetalhes} />
       )}
 
       <footer className="rodape">
-        <p>Dados locais de demonstração (mock). Defina VITE_API_URL para usar uma API real.</p>
+        <p>
+          {usaApiReal
+            ? 'Dados carregados da API configurada em VITE_API_URL.'
+            : 'Dados locais de demonstração (mock). Defina VITE_API_URL para usar uma API real.'}
+        </p>
       </footer>
     </main>
   );

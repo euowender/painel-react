@@ -108,6 +108,62 @@ describe('Painel de Projetos de TI', () => {
     });
   });
 
+  it('modal prende o foco, fecha com Esc e devolve o foco a quem abriu', async () => {
+    fetchProjetosMock.mockResolvedValue(mockProjetos);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Migração de estações para Windows 11');
+
+    const botaoDetalhes = screen.getByRole('button', {
+      name: /ver detalhes de migração de estações para windows 11/i,
+    });
+    await user.click(botaoDetalhes);
+
+    const botaoFechar = screen.getByRole('button', { name: /fechar detalhes/i });
+    expect(botaoFechar).toHaveFocus();
+
+    // Tab não escapa do diálogo (focus trap).
+    await user.tab();
+    expect(screen.getByRole('dialog')).toContainElement(
+      document.activeElement as HTMLElement,
+    );
+    expect(document.activeElement).toBe(botaoFechar);
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(botaoDetalhes).toHaveFocus();
+  });
+
+  it('base vazia (sem projetos) mostra estado próprio, sem falar de filtros', async () => {
+    fetchProjetosMock.mockResolvedValue([]);
+    render(<App />);
+
+    expect(
+      await screen.findByText(/nenhum projeto cadastrado/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/ajustar a busca/i)).not.toBeInTheDocument();
+  });
+
+  it('limpar filtros mantém a ordenação escolhida', async () => {
+    fetchProjetosMock.mockResolvedValue(mockProjetos);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText('Migração de estações para Windows 11');
+
+    const ordenacao = screen.getByLabelText(/ordenar por/i);
+    await user.selectOptions(ordenacao, 'prazo');
+    await user.type(screen.getByLabelText(/buscar projetos/i), 'backup');
+
+    await user.click(screen.getAllByRole('button', { name: /limpar filtros/i })[0]);
+
+    expect(screen.getByLabelText(/buscar projetos/i)).toHaveValue('');
+    expect(ordenacao).toHaveValue('prazo');
+  });
+
   it('exibe erro com opção de tentar novamente', async () => {
     fetchProjetosMock
       .mockRejectedValueOnce(new Error('Falha de rede simulada.'))

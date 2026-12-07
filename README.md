@@ -4,19 +4,18 @@
 ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-2-6E9F18?logo=vitest&logoColor=white)
-![CI](https://github.com/actions/workflow/status/example/painel-react/CI?label=CI)
 
 Painel de consulta de projetos de TI (suporte, infraestrutura, redes, automação e gestão) com busca por texto, filtros por status e categoria, ordenação e painel de detalhes. Projeto de portfólio focado em uma experiência de consulta clara, rápida e acessível.
 
 ## Funcionalidades
 
-- **Busca por texto** em título, descrição, responsável, categoria e tags, sem diferenciar acentos (ex.: buscar `migracao` encontra “Migração…”).
+- **Busca por texto** em título, descrição, responsável, categoria e tags, sem diferenciar acentos (ex.: buscar `migracao` encontra “Migração…”); vários termos são combinados com E lógico (ex.: `windows suporte` exige os dois).
 - **Filtros** por status (`Pendente`, `Em andamento`, `Concluído`) e por categoria, com botão para limpar filtros.
 - **Ordenação** por título, prazo, prioridade ou progresso.
-- **Estados da interface**: carregamento com skeleton, erro com botão “Tentar novamente”, estado vazio quando nenhum projeto corresponde aos filtros e lista de resultados.
-- **Detalhes** de cada projeto em modal acessível (fechar com botão, clique fora ou tecla `Esc`).
+- **Estados da interface**: carregamento com skeleton, erro com botão “Tentar novamente”, estado vazio quando nenhum projeto corresponde aos filtros, estado próprio quando a fonte não tem nenhum projeto e lista de resultados.
+- **Detalhes** de cada projeto em modal acessível: foco inicial no botão Fechar, foco preso dentro do diálogo (Tab/Shift+Tab), fechar com botão, clique fora ou `Esc`, e foco devolvido ao botão que abriu o modal.
 - **Responsivo**: grade de cards que se adapta de telas largas ao celular, com CSS próprio e sem framework pesado.
-- **Acessibilidade básica**: `label` associado a cada campo, foco visível, contagem de resultados com `aria-live` e modal com `role="dialog"`/`aria-modal`.
+- **Acessibilidade**: `label` associado a cada campo, foco visível, link de salto para os resultados, contagem com `aria-live`, modal com `role="dialog"`/`aria-modal` e barra de progresso com semântica `progressbar`.
 
 ## Como rodar
 
@@ -48,15 +47,17 @@ Os testes usam **Vitest + Testing Library + jsdom** e cobrem o comportamento que
 - busca por texto filtrando os resultados;
 - filtro por status;
 - estado vazio quando nada corresponde aos filtros;
-- abertura e fechamento dos detalhes;
-- erro com “Tentar novamente”;
-- camada de dados mock e função de filtro/ordenação (incluindo busca sem acentos).
+- abertura e fechamento dos detalhes, com foco preso no modal, `Esc` e devolução do foco;
+- erro com “Tentar novamente” e estado de base vazia;
+- limpar filtros mantendo a ordenação;
+- camada de dados: mock, API real (sucesso, status HTTP de erro, falha de rede e payload inválido) e validação do contrato;
+- função de filtro/ordenação (busca sem acentos, vários termos com E lógico, desempate determinístico) e formatação de prazos.
 
 ```bash
 npm test
 ```
 
-A integração contínua em `.github/workflows/ci.yml` roda `npm ci`, typecheck, build e testes a cada push e pull request.
+O pipeline de verificação é `npm ci` → `npm run typecheck` → `npm run build` → `npm test` — os mesmos passos que um workflow do GitHub Actions executaria (basta criar `.github/workflows/ci.yml` com esses comandos para automatizar em push/pull request).
 
 ## Arquitetura
 
@@ -68,7 +69,6 @@ painel-react/
 ├── tsconfig.json
 ├── tsconfig.app.json
 ├── tsconfig.node.json
-├── .github/workflows/ci.yml
 └── src/
     ├── main.tsx            # ponto de entrada
     ├── App.tsx             # estado da tela, filtro/ordenação e composição
@@ -102,7 +102,7 @@ Para consumir uma API real, defina a variável de ambiente `VITE_API_URL` aponta
 VITE_API_URL=https://sua-api.example.com/projetos
 ```
 
-Com a variável definida, `fetchProjetos` faz `fetch` nesse endereço; falhas de rede ou status HTTP de erro são propagados para a interface, que oferece “Tentar novamente”. Removendo a variável, o painel volta ao mock local. Uma API pública como a JSONPlaceholder pode ser usada como ponto de partida, adaptando o retorno para o tipo `Projeto` na camada de dados.
+Com a variável definida, `fetchProjetos` faz `fetch` nesse endereço com **timeout de 10 segundos** e **validação do payload em runtime** (campos, status/prioridade conhecidos, prazo real, progresso entre 0 e 100 e ids únicos): uma resposta fora do contrato vira uma mensagem de erro clara em vez de quebrar a renderização. Falhas de rede e status HTTP de erro também são propagados para a interface, que oferece “Tentar novamente”. Removendo a variável, o painel volta ao mock local. Uma API pública como a JSONPlaceholder pode ser usada como ponto de partida, adaptando o retorno para o tipo `Projeto` na camada de dados.
 
 ### CSS próprio
 
@@ -113,10 +113,13 @@ Sem framework de UI: o visual usa CSS próprio, leve e responsivo, para manter o
 - Cada campo de busca/filtro tem `label` associado via `htmlFor`/`id`.
 - A contagem de resultados usa `aria-live="polite"`, para leitores de tela anunciarem mudanças ao filtrar.
 - Botões de detalhes têm `aria-label` com o título do projeto.
-- O modal usa `role="dialog"` e `aria-modal="true"`, recebe foco ao abrir e fecha com `Esc`.
+- O modal usa `role="dialog"` e `aria-modal="true"` (com `aria-labelledby`/`aria-describedby`), recebe foco ao abrir, **prende o foco** enquanto está aberto (Tab/Shift+Tab ciclam dentro do diálogo), fecha com `Esc` ou clique fora, bloqueia a rolagem do fundo e **devolve o foco** ao botão que o abriu.
+- Link "Pular para os resultados" visível ao receber foco pelo teclado.
+- A barra de progresso usa `role="progressbar"` com `aria-valuemin/max/now`.
 - Foco visível (`:focus-visible`) em campos e botões.
 - Estados de carregamento, vazio e erro usam `role="status"`/`role="alert"` conforme o caso.
+- A animação do skeleton respeita `prefers-reduced-motion`.
 
 ## Licença
 
-Uso livre para estudo e portfólio.
+MIT — veja [LICENSE](LICENSE).
