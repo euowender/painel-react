@@ -40,7 +40,7 @@ npm run test:watch # executa os testes em modo watch
 
 ## Testes
 
-Os testes usam **Vitest + Testing Library + jsdom** e cobrem o comportamento que o usuário vê:
+São **25 testes** com **Vitest + Testing Library + jsdom**, cobrindo o comportamento que o usuário vê:
 
 - estado de carregamento enquanto os dados são buscados;
 - renderização da lista de projetos;
