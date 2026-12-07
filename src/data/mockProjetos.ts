@@ -1,0 +1,165 @@
+import type { Projeto } from '../types';
+
+/**
+ * Dados mock locais e determinísticos.
+ * Permitem rodar a demo offline e escrever testes previsíveis,
+ * sem depender de rede ou de uma API pública instável.
+ */
+export const mockProjetos: Projeto[] = [
+  {
+    id: 1,
+    titulo: 'Migração de estações para Windows 11',
+    descricao:
+      'Atualização planejada do parque de estações, com inventário, backup de perfil e janela de manutenção por setor.',
+    status: 'em_andamento',
+    categoria: 'Infraestrutura',
+    responsavel: 'Equipe de Suporte',
+    prioridade: 'alta',
+    prazo: '2026-12-20',
+    progresso: 65,
+    tags: ['windows', 'inventário', 'suporte'],
+  },
+  {
+    id: 2,
+    titulo: 'Padronização do Active Directory',
+    descricao:
+      'Revisão de OUs, grupos de segurança e políticas de senha para reduzir acessos indevidos e facilitar auditorias.',
+    status: 'em_andamento',
+    categoria: 'Infraestrutura',
+    responsavel: 'Equipe de Infraestrutura',
+    prioridade: 'alta',
+    prazo: '2026-12-18',
+    progresso: 40,
+    tags: ['ad', 'segurança', 'auditoria'],
+  },
+  {
+    id: 3,
+    titulo: 'Implantação de Service Desk',
+    descricao:
+      'Configuração de filas, SLAs e base de conhecimento para organizar chamados e medir tempo de resposta.',
+    status: 'pendente',
+    categoria: 'Suporte',
+    responsavel: 'Equipe de Suporte',
+    prioridade: 'media',
+    prazo: '2027-01-15',
+    progresso: 0,
+    tags: ['service desk', 'sla', 'chamados'],
+  },
+  {
+    id: 4,
+    titulo: 'Documentação de procedimentos de rede',
+    descricao:
+      'Registro de topologia, endereçamento IP e rotinas de contingência em documentação versionada e revisada.',
+    status: 'concluido',
+    categoria: 'Redes',
+    responsavel: 'Equipe de Redes',
+    prioridade: 'media',
+    prazo: '2026-11-30',
+    progresso: 100,
+    tags: ['redes', 'documentação'],
+  },
+  {
+    id: 5,
+    titulo: 'Automação de relatórios com PowerShell',
+    descricao:
+      'Scripts para coleta de inventário e geração de relatórios semanais, reduzindo tarefas manuais repetitivas.',
+    status: 'em_andamento',
+    categoria: 'Automação',
+    responsavel: 'Equipe de Automação',
+    prioridade: 'media',
+    prazo: '2026-12-22',
+    progresso: 55,
+    tags: ['powershell', 'relatórios'],
+  },
+  {
+    id: 6,
+    titulo: 'Troca de switches do andar térreo',
+    descricao:
+      'Substituição de switches antigos, com teste de conectividade, etiquetagem de cabos e registro fotográfico.',
+    status: 'pendente',
+    categoria: 'Redes',
+    responsavel: 'Equipe de Redes',
+    prioridade: 'alta',
+    prazo: '2027-01-10',
+    progresso: 10,
+    tags: ['redes', 'hardware'],
+  },
+  {
+    id: 7,
+    titulo: 'Onboarding digital de novos colaboradores',
+    descricao:
+      'Checklist de contas, acessos e equipamentos para reduzir o tempo entre admissão e primeiro dia produtivo.',
+    status: 'concluido',
+    categoria: 'Suporte',
+    responsavel: 'Equipe de Suporte',
+    prioridade: 'baixa',
+    prazo: '2026-11-20',
+    progresso: 100,
+    tags: ['onboarding', 'acessos'],
+  },
+  {
+    id: 8,
+    titulo: 'Revisão de backup e restauração',
+    descricao:
+      'Teste de restauração de arquivos críticos e ajuste da retenção para garantir recuperação em caso de falha.',
+    status: 'em_andamento',
+    categoria: 'Infraestrutura',
+    responsavel: 'Equipe de Infraestrutura',
+    prioridade: 'alta',
+    prazo: '2026-12-16',
+    progresso: 70,
+    tags: ['backup', 'recuperação'],
+  },
+  {
+    id: 9,
+    titulo: 'Inventário de licenças de software',
+    descricao:
+      'Levantamento de licenças instaladas, vencimentos e adequação para evitar custos desnecessários.',
+    status: 'pendente',
+    categoria: 'Gestão de TI',
+    responsavel: 'Equipe de Gestão',
+    prioridade: 'baixa',
+    prazo: '2027-02-01',
+    progresso: 0,
+    tags: ['licenças', 'inventário'],
+  },
+  {
+    id: 10,
+    titulo: 'Melhoria do Wi-Fi corporativo',
+    descricao:
+      'Medição de cobertura, reposicionamento de pontos de acesso e ajuste de canais para reduzir quedas.',
+    status: 'concluido',
+    categoria: 'Redes',
+    responsavel: 'Equipe de Redes',
+    prioridade: 'media',
+    prazo: '2026-12-05',
+    progresso: 100,
+    tags: ['wifi', 'redes'],
+  },
+  {
+    id: 11,
+    titulo: 'Treinamento de segurança da informação',
+    descricao:
+      'Campanha curta sobre senhas, phishing e uso seguro de dispositivos, com registro de participação.',
+    status: 'pendente',
+    categoria: 'Segurança',
+    responsavel: 'Equipe de Segurança',
+    prioridade: 'media',
+    prazo: '2027-01-25',
+    progresso: 0,
+    tags: ['segurança', 'treinamento'],
+  },
+  {
+    id: 12,
+    titulo: 'Painel de indicadores de suporte',
+    descricao:
+      'Consolidação de volume de chamados, tempo médio de resolução e satisfação em uma visão única.',
+    status: 'em_andamento',
+    categoria: 'Gestão de TI',
+    responsavel: 'Equipe de Gestão',
+    prioridade: 'baixa',
+    prazo: '2026-12-28',
+    progresso: 30,
+    tags: ['indicadores', 'suporte'],
+  },
+];
